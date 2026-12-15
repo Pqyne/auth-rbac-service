@@ -13,20 +13,51 @@ A production-ready authentication and Role-Based Access Control (RBAC) microserv
 - Python 3.12+
 - FastAPI & Uvicorn
 - SQLAlchemy (SQLite)
-- PyJWT
+- PyJWT & Pytest
+
+## Configuration
+Copy `.env.example` to `.env` and set your secret:
+```bash
+cp .env.example .env
+```
 
 ## Quick Start
+
+### Docker
+```bash
+docker compose up --build
+```
+
+### Local (Windows / Linux)
 Run `run.bat` on Windows, or execute:
 ```bash
 pip install -r requirements.txt
 uvicorn app.main:app --host 127.0.0.1 --port 8001 --reload
 ```
 
-## API Endpoints
-- `GET /health` - Service health check
-- `POST /auth/register` - Register a new user
-- `POST /auth/login` - Authenticate and receive access + refresh tokens
-- `POST /auth/refresh` - Issue a new access token using a refresh token
-- `GET /users/me` - Get current authenticated user profile
-- `GET /admin/users` - List all users (`admin` or `moderator`)
-- `PATCH /admin/users/{user_id}/role` - Update user role (`admin` only)
+## Running Tests
+```bash
+pytest -v
+```
+
+## API Examples (cURL)
+
+Register:
+```bash
+curl -X POST http://127.0.0.1:8001/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{"email":"admin@example.com","full_name":"Admin User","password":"password123"}'
+```
+
+Login:
+```bash
+curl -X POST http://127.0.0.1:8001/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"admin@example.com","password":"password123"}'
+```
+
+Get Profile:
+```bash
+curl http://127.0.0.1:8001/users/me \
+  -H "Authorization: Bearer <ACCESS_TOKEN>"
+```
