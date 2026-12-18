@@ -12,7 +12,9 @@ from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import Column, DateTime, Integer, String, create_engine
 from sqlalchemy.orm import Session, declarative_base, sessionmaker
 
-SECRET_KEY = os.getenv("JWT_SECRET", "change-this-secret-in-production-32bytes")
+SECRET_KEY = os.getenv("JWT_SECRET")
+if not SECRET_KEY or len(SECRET_KEY) < 32:
+    raise RuntimeError("JWT_SECRET environment variable must be set and at least 32 characters long")
 ALGORITHM = "HS256"
 ACCESS_TOKEN_MINUTES = 30
 REFRESH_TOKEN_DAYS = 7
@@ -166,7 +168,10 @@ def refresh(body: RefreshRequest, db: Session = Depends(get_db)):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Refresh token revoked")
 
     new_access = create_token({"sub": str(user.id), "role": user.role}, timedelta(minutes=ACCESS_TOKEN_MINUTES), "access")
-    return {"access_token": new_access, "token_type": "bearer"}
+    new_refresh = create_token({"sub": str(user.id), "jti": secrets.token_hex(16)}, timedelta(days=REFRESH_TOKEN_DAYS), "refresh")
+    user.refresh_token = new_refresh
+    db.commit()
+    return {"access_token": new_access, "refresh_token": new_refresh, "token_type": "bearer"}
 
 
 @app.get("/users/me")
