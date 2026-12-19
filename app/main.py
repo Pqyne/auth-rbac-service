@@ -127,12 +127,13 @@ def health():
 def register(body: RegisterRequest, db: Session = Depends(get_db)):
     if db.query(User).filter(User.email == body.email).first():
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Email already registered")
-    is_first_user = db.query(User).count() == 0
+    bootstrap_admin_email = os.getenv("BOOTSTRAP_ADMIN_EMAIL", "").strip().lower()
+    role = "admin" if (bootstrap_admin_email and body.email.lower() == bootstrap_admin_email) else "user"
     user = User(
         email=body.email,
         full_name=body.full_name,
         password_hash=hash_password(body.password),
-        role="admin" if is_first_user else "user",
+        role=role,
     )
     db.add(user)
     db.commit()
